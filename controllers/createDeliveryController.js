@@ -5,7 +5,6 @@ const supabase = require("../db/supabase");
 const createDelivery = async (req, res) => {
   try {
 
-    // 1. Log the body to verify data is arriving from Vue
     console.log("BACKEND RECEIVED BODY:", req.body);
 
     // Get token from header
@@ -20,13 +19,13 @@ const createDelivery = async (req, res) => {
     // Validate body
     const {
       pick_up_address,
-      pickup_lat,      // <--- ADDED
-      pickup_lng,      // <--- ADDED
+      pickup_lat,     
+      pickup_lng,      
       receiver_name,
       receiver_contact,
       destination_address,
-      destination_lat, // <--- ADDED
-      destination_lng, // <--- ADDED
+      destination_lat, 
+      destination_lng, 
       distance,
       type_of_items,
       itemsize,
@@ -38,11 +37,11 @@ const createDelivery = async (req, res) => {
 
     if (
       !pick_up_address ||
-      !pickup_lat || !pickup_lng || // <--- ADDED
+      !pickup_lat || !pickup_lng || 
       !receiver_name ||
       !receiver_contact ||
       !destination_address ||
-      !destination_lat || !destination_lng || // <--- ADDED
+      !destination_lat || !destination_lng || 
       !type_of_items ||
       !itemsize ||
       !weight ||
@@ -53,18 +52,18 @@ const createDelivery = async (req, res) => {
       return res.status(400).json({ message: "All delivery fields are required" });
     }
 
-    // Insert into DB with default status = "pending"
+    // Insert into DB 
     const { data, error } = await DeliveryModel.create({
       user_id,
       username,
       pick_up_address,
-      pickup_lat,      // <--- ADDED
-      pickup_lng,      // <--- ADDED
+      pickup_lat,    
+      pickup_lng,     
       receiver_name,
       receiver_contact,
       destination_address,
-      destination_lat, // <--- ADDED
-      destination_lng, // <--- ADDED
+      destination_lat, 
+      destination_lng, 
       distance,
       type_of_items,
       itemsize,
@@ -264,18 +263,13 @@ const getDeliveriesById = async (req, res) => {
   }
 };
 
-// --- NEW FUNCTION FOR DRIVER DASHBOARD ---
 const getDriverStats = async (req, res) => {
   try {
-    // 1. Get Driver ID from the Token
+    // Get Driver ID from the Token
     const token = req.headers.authorization?.split(" ")[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const transporter_id = decoded.id;
     if (!token) return res.status(401).json({ message: "No token provided" });
-
-    // 2. Fetch all DELIVERED jobs for this driver from Supabase
-    // FIX: Change 'transporter_deliveries' to 'createdeliveries'
-    // because that is the table you are updating in updateDeliveryStatus()
     const { data, error } = await supabase
       .from("createdeliveries") 
       .select("total_amount")
@@ -285,18 +279,18 @@ const getDriverStats = async (req, res) => {
     if (error) return res.status(400).json({ message: error.message });
 
     // 3. Calculate Logic
-    const count = data.length; // How many items delivered
+    const count = data.length;
     
     // Sum up the money
     const totalGross = data.reduce((sum, item) => sum + (item.total_amount || 0), 0);
     
-    // Apply 20% Company Fee (Driver gets 80%)
+    // Apply 20% Company Fee 
     const netEarnings = totalGross * 0.8;
 
     return res.json({
       success: true,
       total_delivered: count,
-      total_earnings: netEarnings.toFixed(2), // Clean number like "4.82"
+      total_earnings: netEarnings.toFixed(2), 
       company_commission: (totalGross * 0.2).toFixed(2)
     });
 

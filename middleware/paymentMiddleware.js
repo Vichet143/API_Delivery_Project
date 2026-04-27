@@ -7,7 +7,7 @@ const paymentMiddleware = (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = {
-      id: decoded.id,           // must match your token payload
+      id: decoded.id,         
       firstname: decoded.firstname,
       lastname: decoded.lastname
     };

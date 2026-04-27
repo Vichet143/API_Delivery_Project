@@ -105,7 +105,7 @@ const generateKHQRPayload = (amount, transaction_id) => {
   };
 };
 
-// Handle KHQR callback (webhook from bank/KHQR service)
+// Handle KHQR callback 
 const handleKHQRCallback = async (req, res) => {
   try {
     const {

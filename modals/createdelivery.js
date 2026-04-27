@@ -42,7 +42,6 @@ const DeliveryModel = {
 
   assignToTransporter: async (delivery_id, transporter_id, transporter_name) => {
     try {
-      // Fetch delivery
       const { data: deliveryData, error: fetchError } = await supabase
         .from("createdeliveries")
         .select("*")

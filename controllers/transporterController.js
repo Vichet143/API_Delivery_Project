@@ -11,7 +11,6 @@ exports.registerTransporter = async (req, res) => {
   try {
     const { firstname, lastname, email, password, vehicle_type, license_plate } = req.body;
 
-    // ✅ Required fields
     if (!firstname || !lastname || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -49,7 +48,6 @@ exports.registerTransporter = async (req, res) => {
 
     if (error) return res.status(500).json({ success: false, message: "Failed to register", error });
 
-    // Insert into all_users
     try {
       await supabase.from("all_users").insert([{
         user_id: data.id,
@@ -83,9 +81,6 @@ exports.registerTransporter = async (req, res) => {
   }
 };
 
-// ===================
-// LOGIN TRANSPORTER
-// ===================
 exports.loginTransporter = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -118,13 +113,13 @@ exports.loginTransporter = async (req, res) => {
     if (!allUser) {
       return res.status(401).json({
         success: false,
-        message: "Invalid credentials" // Generic message for security
+        message: "Invalid credentials" 
       });
     }
 
     // Check if account is banned BEFORE password check
     if (allUser.status === "ban" || allUser.status === "banned") {
-      console.log("🚫 Banned account attempt:", email);
+      console.log("Banned account attempt:", email);
 
       // Log security event
       await supabase
@@ -188,10 +183,10 @@ exports.loginTransporter = async (req, res) => {
       });
     }
 
-    // 4. Generate JWT token
+    //Generate JWT token
     const tokenPayload = {
       id: transporter.id,
-      all_user_id: allUser.id, // Include reference to all_users
+      all_user_id: allUser.id,
       firstname: transporter.firstname,
       lastname: transporter.lastname,
       email: transporter.email,
@@ -207,10 +202,8 @@ exports.loginTransporter = async (req, res) => {
       { expiresIn: "7d" }
     );
 
-    // 5. Remove sensitive data
     const { password: _, ...transporterWithoutPassword } = transporter;
 
-    // 6. Log successful login
     await supabase
       .from("security_logs")
       .insert([{
@@ -222,7 +215,6 @@ exports.loginTransporter = async (req, res) => {
         timestamp: new Date().toISOString()
       }]);
 
-    // 7. Return success response
     return res.status(200).json({
       success: true,
       message: "Login successful",
@@ -236,7 +228,7 @@ exports.loginTransporter = async (req, res) => {
           role: allUser.role,
           vehicle_type: transporter.vehicle_type,
           license_plate: transporter.license_plate,
-          status: allUser.status // Use status from all_users
+          status: allUser.status 
         },
         token
       }
@@ -289,8 +281,7 @@ exports.updateTransporterStatus = async (req, res) => {
     const { status } = req.body;
     const userId = Number(req.params.id);
 
-    console.log("🔍 ========== DEBUG START ==========");
-    console.log("📱 Request to update user ID:", userId, "Status:", status);
+    console.log("Request to update user ID:", userId, "Status:", status);
 
     if (isNaN(userId)) {
       return res.status(400).json({
@@ -299,8 +290,7 @@ exports.updateTransporterStatus = async (req, res) => {
       });
     }
 
-    // STEP 1: Check if user exists
-    console.log("🔍 STEP 1: Checking if user exists...");
+    console.log("Checking if user exists...");
     const { data: user, error: userError } = await supabase
       .from("transporters")
       .select("id, email, firstname, lastname, status")
@@ -308,7 +298,7 @@ exports.updateTransporterStatus = async (req, res) => {
       .maybeSingle();
 
     if (userError) {
-      console.error("❌ Error checking user:", userError);
+      console.error("Error checking user:", userError);
       console.error("Error details:", {
         message: userError.message,
         code: userError.code,
@@ -317,17 +307,17 @@ exports.updateTransporterStatus = async (req, res) => {
       throw userError;
     }
 
-    console.log("📊 transporter data:", user);
+    console.log("transporter data:", user);
 
     if (!user) {
-      console.log("❌ User not found in database");
+      console.log("User not found in database");
       return res.status(404).json({
         success: false,
         message: `Transporter with ID ${userId} not found in database`
       });
     }
 
-    console.log("✅ transporter found:", user.email);
+    console.log("transporter found:", user.email);
 
     if (user.status === "banned" && status === "banned") {
       return res.status(409).json({
@@ -339,8 +329,8 @@ exports.updateTransporterStatus = async (req, res) => {
         }
       });
     }
-    // STEP 2: Try to update users table directly
-    console.log("🔍 STEP 2: Attempting to update users table...");
+    //Try to update users table directly
+    console.log("STEP 2: Attempting to update users table...");
     console.log("SQL equivalent: UPDATE users SET status = ? WHERE id = ?", status, userId);
 
     const { data: usersUpdate, error: usersError } = await supabase
@@ -349,7 +339,7 @@ exports.updateTransporterStatus = async (req, res) => {
         status: status,
       })
       .eq("id", userId)
-      .select("id, email, status"); // Only select needed fields
+      .select("id, email, status"); 
 
     console.log("📊 Users update result:", {
       data: usersUpdate,
@@ -358,16 +348,15 @@ exports.updateTransporterStatus = async (req, res) => {
     });
 
     if (usersError) {
-      console.error("❌ Error updating users table:", usersError);
+      console.error("Error updating users table:", usersError);
       console.error("Full error object:", JSON.stringify(usersError, null, 2));
       throw usersError;
     }
 
     if (!usersUpdate || usersUpdate.length === 0) {
-      console.error("❌ No rows updated in users table!");
+      console.error(" No rows updated in users table!");
 
-      // Let's check why - maybe RLS is blocking
-      console.log("🔍 Checking if RLS might be blocking...");
+      console.log("Checking if RLS might be blocking...");
 
       // Try a simpler update without select
       const { count, error: simpleError } = await supabase
@@ -380,10 +369,10 @@ exports.updateTransporterStatus = async (req, res) => {
       throw new Error(`Failed to update users table. No rows affected. User ID: ${userId}`);
     }
 
-    console.log("✅ Users table updated successfully:", usersUpdate[0]);
+    console.log("Users table updated successfully:", usersUpdate[0]);
 
-    // STEP 3: Update all_users table
-    console.log("🔍 STEP 3: Updating all_users table...");
+    //Update all_users table
+    console.log("Updating all users table...");
     const { data: allUsersUpdate, error: allUsersError } = await supabase
       .from("all_users")
       .update({
@@ -392,18 +381,17 @@ exports.updateTransporterStatus = async (req, res) => {
       .eq("email", user.email)
       .select();
 
-    console.log("📊 All_users update result:", {
+    console.log("All users update result:", {
       data: allUsersUpdate,
       error: allUsersError,
       count: allUsersUpdate?.length || 0
     });
 
     if (allUsersError) {
-      console.error("⚠️ Error updating all_users:", allUsersError);
-      // Don't throw - users table was updated successfully
+      console.error("Error updating all_users:", allUsersError);
     }
 
-    // STEP 4: Verify the update
+    // Verify the update
     console.log("🔍 STEP 4: Verifying update...");
     const { data: verifyUser } = await supabase
       .from("transporters")
@@ -411,8 +399,7 @@ exports.updateTransporterStatus = async (req, res) => {
       .eq("id", userId)
       .single();
 
-    console.log("📊 Verification result:", verifyUser);
-    console.log("✅ ========== DEBUG END ==========");
+    console.log("Verification result:", verifyUser);
 
     return res.json({
       success: true,
@@ -425,7 +412,6 @@ exports.updateTransporterStatus = async (req, res) => {
     });
 
   } catch (err) {
-    console.error("❌❌❌ CRITICAL ERROR in updateUserStatus:");
     console.error("Error message:", err.message);
     console.error("Error stack:", err.stack);
     console.error("Full error:", err);
@@ -447,8 +433,7 @@ exports.updateTransporterProfile = async (req, res) => {
     const { firstname, lastname, email, license_plate, vehicle_type, status } = req.body;
     const userId = Number(req.params.id);
 
-    console.log("🔍 ========== DEBUG START ==========");
-    console.log("📱 Request to update user ID:", userId);
+    console.log(" Request to update user ID:", userId);
 
     if (isNaN(userId)) {
       return res.status(400).json({
@@ -457,8 +442,8 @@ exports.updateTransporterProfile = async (req, res) => {
       });
     }
 
-    // STEP 1: Check if user exists
-    console.log("🔍 STEP 1: Checking if user exists...");
+    //Check if user exists
+    console.log("STEP 1: Checking if user exists...");
     const { data: user, error: userError } = await supabase
       .from("transporters")
       .select("id, email, firstname, lastname, license_plate, vehicle_type, status")
@@ -466,7 +451,7 @@ exports.updateTransporterProfile = async (req, res) => {
       .maybeSingle();
 
     if (userError) {
-      console.error("❌ Error checking user:", userError);
+      console.error("Error checking user:", userError);
       console.error("Error details:", {
         message: userError.message,
         code: userError.code,
@@ -475,20 +460,20 @@ exports.updateTransporterProfile = async (req, res) => {
       throw userError;
     }
 
-    console.log("📊 User data:", user);
+    console.log(" User data:", user);
 
     if (!user) {
-      console.log("❌ Transporter not found in database");
+      console.log("Transporter not found in database");
       return res.status(404).json({
         success: false,
         message: `User with ID ${userId} not found in database`
       });
     }
 
-    console.log("✅ User found:", user.email);
+    console.log("User found:", user.email);
 
-    // STEP 2: Try to update users table directly
-    console.log("🔍 STEP 2: Attempting to update users table...");
+    //Try to update users table directly
+    console.log("STEP 2: Attempting to update users table...");
     console.log("SQL equivalent: UPDATE users SET firstname = ?, lastname = ?, email = ?, license_plate = ?, vehicle_type = ?, status = ? WHERE id = ?", firstname, lastname, email, license_plate, vehicle_type, status, userId);
 
     const { data: usersUpdate, error: usersError } = await supabase
@@ -504,25 +489,23 @@ exports.updateTransporterProfile = async (req, res) => {
       .eq("id", userId)
       .select("id, email, firstname, lastname, license_plate, vehicle_type, status"); // Only select needed fields
 
-    console.log("📊 Users update result:", {
+    console.log("Users update result:", {
       data: usersUpdate,
       error: usersError,
       count: usersUpdate?.length || 0
     });
 
     if (usersError) {
-      console.error("❌ Error updating users table:", usersError);
+      console.error("Error updating users table:", usersError);
       console.error("Full error object:", JSON.stringify(usersError, null, 2));
       throw usersError;
     }
 
     if (!usersUpdate || usersUpdate.length === 0) {
-      console.error("❌ No rows updated in users table!");
+      console.error("No rows updated in users table!");
 
-      // Let's check why - maybe RLS is blocking
-      console.log("🔍 Checking if RLS might be blocking...");
+      console.log("Checking if RLS might be blocking...");
 
-      // Try a simpler update without select
       const { count, error: simpleError } = await supabase
         .from("transporters")
         .update({
@@ -540,10 +523,10 @@ exports.updateTransporterProfile = async (req, res) => {
       throw new Error(`Failed to update users table. No rows affected. User ID: ${userId}`);
     }
 
-    console.log("✅ Users table updated successfully:", usersUpdate[0]);
+    console.log("Users table updated successfully:", usersUpdate[0]);
 
-    // STEP 3: Update all_users table
-    console.log("🔍 STEP 3: Updating all_users table...");
+    //Update all_users table
+    console.log("Updating all_users table...");
     const { data: allUsersUpdate, error: allUsersError } = await supabase
       .from("all_users")
       .update({
@@ -555,18 +538,17 @@ exports.updateTransporterProfile = async (req, res) => {
       .eq("email", user.email)
       .select();
 
-    console.log("📊 All_users update result:", {
+    console.log("All_users update result:", {
       data: allUsersUpdate,
       error: allUsersError,
       count: allUsersUpdate?.length || 0
     });
 
     if (allUsersError) {
-      console.error("⚠️ Error updating all_users:", allUsersError);
-      // Don't throw - users table was updated successfully
+      console.error("Error updating all_users:", allUsersError);
     }
 
-    // STEP 4: Verify the update
+    // Verify the update
     console.log("🔍 STEP 4: Verifying update...");
     const { data: verifyUser } = await supabase
       .from("transporters")
@@ -574,8 +556,8 @@ exports.updateTransporterProfile = async (req, res) => {
       .eq("id", userId)
       .single();
 
-    console.log("📊 Verification result:", verifyUser);
-    console.log("✅ ========== DEBUG END ==========");
+    console.log("Verification result:", verifyUser);
+    console.log("========== DEBUG END ==========");
 
     return res.json({
       success: true,
@@ -588,7 +570,7 @@ exports.updateTransporterProfile = async (req, res) => {
     });
 
   } catch (err) {
-    console.error("❌❌❌ CRITICAL ERROR in updateUserStatus:");
+    console.error("CRITICAL ERROR in updateUserStatus:");
     console.error("Error message:", err.message);
     console.error("Error stack:", err.stack);
     console.error("Full error:", err);

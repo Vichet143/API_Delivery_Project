@@ -96,3 +96,165 @@ exports.getMessages = async (req, res) => {
 
   res.json(data);
 };
+
+// In chatController.js
+exports.getMyConversations = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const userRole = req.user.role;
+
+    let conversations;
+
+    if (userRole === 'user') {
+      conversations = await Conversation.findAll({
+        where: { user_id: userId },
+        include: [
+          { model: User, as: 'user' },
+          { model: User, as: 'transporter' },
+          { model: Delivery, as: 'delivery' }
+        ],
+        order: [['updated_at', 'DESC']]
+      });
+    } else if (userRole === 'transporter') {
+      conversations = await Conversation.findAll({
+        where: { transporter_id: userId },
+        include: [
+          { model: User, as: 'user' },
+          { model: User, as: 'transporter' },
+          { model: Delivery, as: 'delivery' }
+        ],
+        order: [['updated_at', 'DESC']]
+      });
+    } else if (userRole === 'admin') {
+      conversations = await Conversation.findAll({
+        include: [
+          { model: User, as: 'user' },
+          { model: User, as: 'transporter' },
+          { model: Delivery, as: 'delivery' }
+        ],
+        order: [['updated_at', 'DESC']]
+      });
+    }
+
+    res.json(conversations);
+  } catch (error) {
+    console.error("Error getting conversations:", error);
+    res.status(500).json({ error: "Failed to get conversations" });
+  }
+};
+
+// Get transporter's conversations
+exports.getTransporterConversations = async (req, res) => {
+  try {
+    const transporterId = req.user.id;
+
+    const conversations = await Conversation.findAll({
+      where: { transporter_id: transporterId },
+      include: [
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'firstname', 'lastname', 'email']
+        },
+        {
+          model: Delivery,
+          as: 'delivery',
+          attributes: ['id', 'delivery_number', 'status', 'pickup_address', 'delivery_address']
+        }
+      ],
+      order: [['updated_at', 'DESC']]
+    });
+
+    res.json(conversations);
+  } catch (error) {
+    console.error("Error getting transporter conversations:", error);
+    res.status(500).json({ error: "Failed to get conversations" });
+  }
+};
+
+// Get user's conversations
+exports.getUserConversations = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const conversations = await Conversation.findAll({
+      where: { user_id: userId },
+      include: [
+        {
+          model: User,
+          as: 'transporter',
+          attributes: ['id', 'firstname', 'lastname', 'email']
+        },
+        {
+          model: Delivery,
+          as: 'delivery',
+          attributes: ['id', 'delivery_number', 'status', 'pickup_address', 'delivery_address']
+        }
+      ],
+      order: [['updated_at', 'DESC']]
+    });
+
+    res.json(conversations);
+  } catch (error) {
+    console.error("Error getting user conversations:", error);
+    res.status(500).json({ error: "Failed to get conversations" });
+  }
+};
+
+// Get all conversations for current user (general endpoint)
+exports.getMyConversations = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const userRole = req.user.role;
+
+    let whereClause = {};
+
+    if (userRole === 'user') {
+      whereClause.user_id = userId;
+    } else if (userRole === 'transporter') {
+      whereClause.transporter_id = userId;
+    }
+    // Admin: no where clause = get all conversations
+
+    const conversations = await Conversation.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'firstname', 'lastname', 'email']
+        },
+        {
+          model: User,
+          as: 'transporter',
+          attributes: ['id', 'firstname', 'lastname', 'email']
+        },
+        {
+          model: Delivery,
+          as: 'delivery',
+          attributes: ['id', 'delivery_number', 'status', 'pickup_address', 'delivery_address']
+        }
+      ],
+      order: [['updated_at', 'DESC']]
+    });
+
+    // Format response with proper names
+    const formattedConversations = conversations.map(conv => ({
+      id: conv.id,
+      user_id: conv.user_id,
+      transporter_id: conv.transporter_id,
+      delivery_id: conv.delivery_id,
+      last_message_at: conv.last_message_at,
+      created_at: conv.created_at,
+      updated_at: conv.updated_at,
+      user_name: conv.user ? `${conv.user.firstname} ${conv.user.lastname}` : 'Unknown User',
+      transporter_name: conv.transporter ? `${conv.transporter.firstname} ${conv.transporter.lastname}` : 'Unknown Transporter',
+      delivery_info: conv.delivery
+    }));
+
+    res.json(formattedConversations);
+  } catch (error) {
+    console.error("Error getting conversations:", error);
+    res.status(500).json({ error: "Failed to get conversations" });
+  }
+};

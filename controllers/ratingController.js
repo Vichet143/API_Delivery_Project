@@ -22,7 +22,7 @@ const addRating = async (req, res) => {
 
     if (!user_id) return res.status(401).json({ message: "Invalid token: user ID missing" });
 
-    const username = decoded.firstname + " " + decoded.lastname; // safe fallback]
+    const username = decoded.firstname + " " + decoded.lastname; 
     console.log(username);
     
     // Get rating text from request

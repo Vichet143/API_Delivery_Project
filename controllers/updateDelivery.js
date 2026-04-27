@@ -2,7 +2,7 @@ const DeliveryModel = require("../modals/createdelivery");
 
 const updateDeliveryStatus = async (req, res) => {
   try {
-    const user_id = req.user.id; // comes from authenticate middleware
+    const user_id = req.user.id;
     const { status } = req.body;
 
     if (!status) return res.status(400).json({ message: "Status is required" });

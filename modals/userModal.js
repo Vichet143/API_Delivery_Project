@@ -47,7 +47,7 @@ const UserModel = {
   async updatestatususer(id, status) {
     const userId = Number(id);
 
-    // 1️⃣ update users table
+    //update users table
     const { data: usersData, error: usersError } = await supabase
       .from("users")
       .update({ status })
@@ -59,7 +59,7 @@ const UserModel = {
       throw new Error("User not found in users");
     }
 
-    // 2️⃣ update all_users table
+    // update all_users table
     await supabase
       .from("all_users")
       .update({ status })
@@ -71,7 +71,7 @@ const UserModel = {
   async updateStatusDirect(userId, status) {
     console.log("Direct update for user ID:", userId);
 
-    // 1. Update users table
+    // Update users table
     const { data: usersData, error: usersError } = await supabase
       .from("users")
       .update({ status })
@@ -89,21 +89,18 @@ const UserModel = {
 
     const userEmail = usersData[0].email;
 
-    // 2. Update all_users by email
+    // Update all_users by email
     const { error: allUsersError } = await supabase
       .from("all_users")
       .update({
         status: status,
-        user_id: userId  // Ensure it's correct
+        user_id: userId 
       })
       .eq("email", userEmail);
 
     if (allUsersError) {
       console.error("All_users table error:", allUsersError);
-      // Option 1: Throw error
-      // throw allUsersError;
 
-      // Option 2: Continue (users table was updated)
       console.log("Warning: all_users not updated, but users table was");
     }
 

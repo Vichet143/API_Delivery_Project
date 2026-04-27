@@ -3,7 +3,7 @@ require('dotenv').config()
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL,
-  process.env.SERVICE_ROLE_KEY // service role key
+  process.env.SERVICE_ROLE_KEY
 )
 
 module.exports = supabaseAdmin

@@ -21,9 +21,22 @@ app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const corsOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean)
+  : ["http://localhost:5173"];
 
 app.use(cors({
-  origin: "http://localhost:5173", // your frontend
+  origin: (origin, callback) => {
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    if (corsOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Not allowed by CORS"));
+  },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
@@ -31,9 +44,8 @@ app.use(cors({
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  // Optional: CORS configuration if your client is served from a different origin
   cors: {
-    origin: "http://localhost:5173", // Replace with your client's origin
+    origin: corsOrigins,
     methods: ["GET", "POST"]
   }
 });
@@ -63,10 +75,15 @@ router.put("/test/:id", (req, res) => {
   res.json({ message: "PATCH works", id: req.params.id });
 });
 
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 
 
 const port = process.env.PORT || 3000;
+const host = process.env.HOST || "0.0.0.0";
 
-app.listen(port, () => {
-  console.log("Server running on port " + port);
+server.listen(port, host, () => {
+  console.log(`Server running on ${host}:${port}`);
 });
