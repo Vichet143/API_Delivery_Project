@@ -3,13 +3,13 @@ const jwt = require("jsonwebtoken");
 
 const createChatMessage = async (req, res) => {
   try {
-    // 1️⃣ Get token
+    //Get token
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) {
       return res.status(401).json({ message: "No token provided" });
     }
 
-    // 2️⃣ Verify token
+    // Verify token
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -17,7 +17,7 @@ const createChatMessage = async (req, res) => {
       return res.status(401).json({ message: "Invalid token" });
     }
 
-    // 3️⃣ Extract user info
+    //Extract user info
     const user_id = decoded.id; // convert to BIGINT
     if (!user_id) {
       return res.status(400).json({ message: "Invalid token: user_id missing" });
@@ -27,16 +27,16 @@ const createChatMessage = async (req, res) => {
       .filter(Boolean)
       .join(" ") || "Unknown";
 
-    // 4️⃣ Get message from request body
+    //Get message from request body
     const { message } = req.body;
     if (!message || message.trim() === "") {
       return res.status(400).json({ message: "Message content is required" });
     }
 
-    // 5️⃣ Current timestamp
+    // Current timestamp
     const date = new Date().toISOString();
 
-    // 6️⃣ Insert into Supabase
+    //Insert into Supabase
     const { data, error } = await chartuserModal.create({
       user_id,
       username,

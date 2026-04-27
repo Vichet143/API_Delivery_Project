@@ -3,32 +3,46 @@ const router = express.Router();
 const chatController = require("../controllers/chatController");
 const auth = require("../middleware/chatMiddleware");
 
-// Create conversation
 router.post(
   "/conversation",
-  auth(["user", "admin"]),
+  auth(["user", "transporter", "admin"]),
   chatController.createConversation
 );
 
-// Get conversation by delivery_id
+router.get(
+  "/conversations",
+  auth(["user", "transporter", "admin"]),
+  chatController.getMyConversations
+);
+
 router.get(
   "/conversation/:delivery_id",
   auth(["user", "transporter", "admin"]),
   chatController.getConversationByDeliveryId
 );
 
-// Send message
 router.post(
   "/message",
   auth(["user", "transporter", "admin"]),
   chatController.sendMessage
 );
 
-// Get messages
 router.get(
   "/message/:conversation_id",
   auth(["user", "transporter", "admin"]),
   chatController.getMessages
+);
+
+router.get(
+  "/conversations/transporter",
+  auth(["transporter"]),
+  chatController.getTransporterConversations
+);
+
+router.get(
+  "/conversations/user",
+  auth(["user"]), // Only for users
+  chatController.getUserConversations
 );
 
 module.exports = router;

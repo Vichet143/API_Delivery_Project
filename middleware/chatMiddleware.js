@@ -30,12 +30,12 @@ module.exports = (roles = []) => {
       const userId = decoded.id;
       
 
-      // Option 1: Check if role is directly in token (for new tokens)
+      // Check if role is directly in token
       if (decoded.role) {
         userRole = decoded.role.toLowerCase();
         console.log(`Role from token: ${userRole}`);
       }
-      // Option 2: Determine role from database (for existing tokens without role)
+      //Determine role from database
       else {
         console.log(`Looking up role for user ID: ${userId}`);
 
@@ -52,7 +52,7 @@ module.exports = (roles = []) => {
 
         console.log('Transporter query result:', { transporter, transporterError });
 
-        // FIX: Check if transporter exists and no error occurred
+        //Check if transporter exists and no error occurred
         if (!transporterError && transporter) {
           userRole = 'transporter';
           console.log(`User ${transporter.transporter_id} is a transporter`);
